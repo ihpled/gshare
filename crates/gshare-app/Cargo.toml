@@ -1,0 +1,21 @@
+[package]
+name = "gshare-app"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[[bin]]
+name = "gshare"
+path = "src/main.rs"
+
+[dependencies]
+async-channel = "2"
+futures-util.workspace = true
+gshare-i18n = { path = "../gshare-i18n" }
+gtk4 = { version = "0.9", features = ["v4_12"] }
+libadwaita = { version = "0.7", features = ["v1_5"] }
+tokio.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+zbus.workspace = true

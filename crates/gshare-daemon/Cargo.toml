@@ -1,0 +1,31 @@
+[package]
+name = "gshare-daemon"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[[bin]]
+name = "gshared"
+path = "src/main.rs"
+
+[dependencies]
+anyhow.workspace = true
+bluer = { version = "0.17", features = ["l2cap"] }
+dirs.workspace = true
+futures-util.workspace = true
+gshare-i18n = { path = "../gshare-i18n" }
+gshare-proto = { path = "../gshare-proto" }
+if-addrs = "0.13"
+mdns-sd = "0.13"
+mime_guess = "2"
+prost.workspace = true
+rand.workspace = true
+serde.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+toml.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+uuid.workspace = true
+zbus.workspace = true

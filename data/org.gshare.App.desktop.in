@@ -1,0 +1,21 @@
+[Desktop Entry]
+Type=Application
+Name=GShare
+GenericName=Quick Share
+Comment=Send and receive files with Android via Quick Share (mouse-safe)
+Comment[it]=Invia e ricevi file con Android tramite Quick Share (mouse-safe)
+Comment[de]=Dateien über Quick Share mit Android senden und empfangen (maussicher)
+Comment[fr]=Envoyer et recevoir des fichiers avec Android via Quick Share
+Comment[es]=Envía y recibe archivos con Android mediante Quick Share
+Exec=@BINDIR@/gshare %F
+Icon=org.gshare.App
+Terminal=false
+Categories=Network;FileTransfer;Utility;GNOME;GTK;
+Keywords=quick share;nearby;android;transfer;bluetooth;wifi;share;
+Keywords[it]=quick share;nearby;android;trasferimento;bluetooth;wifi;condividi;
+Keywords[de]=quick share;nearby;android;übertragung;bluetooth;wlan;teilen;
+Keywords[fr]=quick share;nearby;android;transfert;bluetooth;wifi;partager;
+Keywords[es]=quick share;nearby;android;transferencia;bluetooth;wifi;compartir;
+StartupNotify=true
+StartupWMClass=org.gshare.App
+MimeType=application/octet-stream;
