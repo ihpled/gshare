@@ -35,7 +35,7 @@ jobs:
         run: cargo test --workspace
 
       - name: Verify GNOME Shell extension JavaScript syntax
-        run: node --input-type=module --check < extensions/gnome-shell/gshare@org.gshare.App/extension.js
+        run: node --input-type=module --check < extensions/gnome-shell/gshare@mcast.gnomext.com/extension.js
 
       - name: Verify Nautilus extension Python syntax
         run: python3 -m py_compile extensions/nautilus/gshare_nautilus.py

@@ -15,7 +15,7 @@ ICON_DIR="${HOME}/.local/share/icons/hicolor/scalable/apps"
 SYMBOLIC_ICON_DIR="${HOME}/.local/share/icons/hicolor/symbolic/apps"
 APP_DIR="${HOME}/.local/share/applications"
 SYSTEMD_DIR="${HOME}/.config/systemd/user"
-GS_EXT_DIR="${HOME}/.local/share/gnome-shell/extensions/gshare@org.gshare.App"
+GS_EXT_DIR="${HOME}/.local/share/gnome-shell/extensions/gshare@mcast.gnomext.com"
 NAUTILUS_EXT_DIR="${HOME}/.local/share/nautilus-python/extensions"
 
 echo "==> [1/5] Installing binaries to ${BIN_DIR}..."
@@ -43,14 +43,14 @@ systemctl --user daemon-reload
 systemctl --user enable --now gshared.service
 
 echo "==> [4/5] Installing GNOME Shell Quick Setting extension..."
-rm -rf "${GS_EXT_DIR}"
+rm -rf "${HOME}/.local/share/gnome-shell/extensions/gshare@org.gshare.App" "${GS_EXT_DIR}"
 mkdir -p "${GS_EXT_DIR}/icons"
-install -m 0644 "${BUNDLE_ROOT}/extensions/gnome-shell/gshare@org.gshare.App/metadata.json" "${GS_EXT_DIR}/metadata.json"
-install -m 0644 "${BUNDLE_ROOT}/extensions/gnome-shell/gshare@org.gshare.App/extension.js" "${GS_EXT_DIR}/extension.js"
-install -m 0644 "${BUNDLE_ROOT}/extensions/gnome-shell/gshare@org.gshare.App/icons/gshare-symbolic.svg" "${GS_EXT_DIR}/icons/gshare-symbolic.svg"
+install -m 0644 "${BUNDLE_ROOT}/extensions/gnome-shell/gshare@mcast.gnomext.com/metadata.json" "${GS_EXT_DIR}/metadata.json"
+install -m 0644 "${BUNDLE_ROOT}/extensions/gnome-shell/gshare@mcast.gnomext.com/extension.js" "${GS_EXT_DIR}/extension.js"
+install -m 0644 "${BUNDLE_ROOT}/extensions/gnome-shell/gshare@mcast.gnomext.com/icons/gshare-symbolic.svg" "${GS_EXT_DIR}/icons/gshare-symbolic.svg"
 if command -v gnome-extensions >/dev/null 2>&1; then
-    gnome-extensions enable gshare@org.gshare.App 2>/dev/null || \
-        echo "    (Note: on Wayland, log out and back in for the new GNOME Shell extension to appear, then run 'gnome-extensions enable gshare@org.gshare.App')"
+    gnome-extensions enable gshare@mcast.gnomext.com 2>/dev/null || \
+        echo "    (Note: on Wayland, log out and back in for the new GNOME Shell extension to appear, then run 'gnome-extensions enable gshare@mcast.gnomext.com')"
 fi
 
 echo "==> [5/5] Installing Nautilus Python extension and reloading Nautilus..."
@@ -63,4 +63,4 @@ echo "GShare installation complete!"
 echo "  - Daemon status:   systemctl --user status gshared.service"
 echo "  - GNOME App:       launch 'GShare' from Applications (or run 'gshare')"
 echo "  - Nautilus:        right-click files -> 'Send with Quick Share'"
-echo "  - Quick Setting:   after logout/login, enable 'gshare@org.gshare.App' if not already active"
+echo "  - Quick Setting:   after logout/login, enable 'gshare@mcast.gnomext.com' if not already active"

@@ -34,7 +34,7 @@ GShare enforces strict Bluetooth invariants:
 - **Native GNOME Integration**
   - **GTK4 / Libadwaita app (`gshare`)** with Drag & Drop, clipboard paste, live progress, and settings dialog.
   - **Interactive GNOME desktop notifications** (*Accept*, *Always accept*, *Reject*, *Open folder*, *Copy text*) even when the window is closed.
-  - **GNOME Shell 48–51 Quick Setting extension** (`gshare@org.gshare.App`) to toggle visibility (*Off*, *Visible 10 min*, *Always visible*) from the top-right panel.
+  - **GNOME Shell 45–51 Quick Settings extension** (`gshare@mcast.gnomext.com`) to toggle visibility (*Off*, *Visible 10 min*, *Always visible*) from the top-right panel.
   - **Nautilus (GNOME Files) extension** adding *"Send with Quick Share"* to the right-click context menu.
   - **`systemd --user` daemon (`gshared`)** exposing `org.gshare.Daemon` on the Session D-Bus + full **`gshare-cli`** command-line client.
 - **Multilingual (i18n)**
@@ -52,7 +52,7 @@ crates/
 ├── gshare-app     # Native GTK4 + Libadwaita GUI (`gshare`)
 └── gshare-cli     # Command-line client (`gshare-cli`)
 extensions/
-├── gnome-shell/gshare@org.gshare.App  # GNOME Shell 48–51 Quick Setting (pure D-Bus client)
+├── gnome-shell/gshare@mcast.gnomext.com  # GNOME Shell 45–51 Quick Settings companion (pure D-Bus client)
 └── nautilus/gshare_nautilus.py        # Nautilus 4.1+ context-menu Python extension
 data/              # SVG icons (app + symbolic), .desktop entry, systemd --user unit
 scripts/           # Zero-root user installers (`install-user.sh`, `install-prebuilt.sh`)
@@ -108,7 +108,7 @@ Both installers require **no root privileges** and install everything into `~/.l
 - Binaries in `~/.local/bin/{gshared,gshare,gshare-cli}`
 - Icons & `.desktop` entry in `~/.local/share/`
 - User daemon enabled via `systemctl --user enable --now gshared.service`
-- GNOME Shell Quick Setting extension (`gshare@org.gshare.App`) — log out and back in on Wayland for GNOME Shell to load it the first time
+- GNOME Shell Quick Settings extension (`gshare@mcast.gnomext.com`) — log out and back in on Wayland for GNOME Shell to load it the first time
 - Nautilus Python extension (`gshare_nautilus.py`)
 
 ### Firewall (Fedora / firewalld)

@@ -58,20 +58,20 @@ jobs:
 
       - name: Validate GNOME Shell & Nautilus extensions
         run: |
-          node --input-type=module --check < extensions/gnome-shell/gshare@org.gshare.App/extension.js
+          node --input-type=module --check < extensions/gnome-shell/gshare@mcast.gnomext.com/extension.js
           python3 -m py_compile extensions/nautilus/gshare_nautilus.py
 
       - name: Build release binaries
         run: cargo build --release --workspace
 
-      - name: Package release tarball and SHA256 checksums
+      - name: Package release tarball, GNOME Shell extension zip, and SHA256 checksums
         run: |
           TAG="${{ steps.meta.outputs.tag }}"
           STAGE="dist/gshare-${TAG}-linux-x86_64"
           mkdir -p \
             "${STAGE}/bin" \
             "${STAGE}/data" \
-            "${STAGE}/extensions/gnome-shell/gshare@org.gshare.App/icons" \
+            "${STAGE}/extensions/gnome-shell/gshare@mcast.gnomext.com/icons" \
             "${STAGE}/extensions/nautilus"
 
           install -m 0755 target/release/gshared "${STAGE}/bin/gshared"
@@ -83,11 +83,11 @@ jobs:
              data/org.gshare.App.desktop.in data/gshared.service.in \
              "${STAGE}/data/"
 
-          cp extensions/gnome-shell/gshare@org.gshare.App/metadata.json \
-             extensions/gnome-shell/gshare@org.gshare.App/extension.js \
-             "${STAGE}/extensions/gnome-shell/gshare@org.gshare.App/"
-          cp extensions/gnome-shell/gshare@org.gshare.App/icons/gshare-symbolic.svg \
-             "${STAGE}/extensions/gnome-shell/gshare@org.gshare.App/icons/"
+          cp extensions/gnome-shell/gshare@mcast.gnomext.com/metadata.json \
+             extensions/gnome-shell/gshare@mcast.gnomext.com/extension.js \
+             "${STAGE}/extensions/gnome-shell/gshare@mcast.gnomext.com/"
+          cp extensions/gnome-shell/gshare@mcast.gnomext.com/icons/gshare-symbolic.svg \
+             "${STAGE}/extensions/gnome-shell/gshare@mcast.gnomext.com/icons/"
 
           cp extensions/nautilus/gshare_nautilus.py "${STAGE}/extensions/nautilus/"
           install -m 0755 scripts/install-prebuilt.sh "${STAGE}/install-prebuilt.sh"
@@ -95,7 +95,8 @@ jobs:
 
           mkdir -p artifacts
           tar -C dist -czf "artifacts/gshare-${TAG}-linux-x86_64.tar.gz" "gshare-${TAG}-linux-x86_64"
-          (cd artifacts && sha256sum "gshare-${TAG}-linux-x86_64.tar.gz" > SHA256SUMS.txt)
+          (cd extensions/gnome-shell/gshare@mcast.gnomext.com && zip -r "../../../artifacts/gshare@mcast.gnomext.com.shell-extension.zip" metadata.json extension.js icons/gshare-symbolic.svg)
+          (cd artifacts && sha256sum "gshare-${TAG}-linux-x86_64.tar.gz" "gshare@mcast.gnomext.com.shell-extension.zip" > SHA256SUMS.txt)
           ls -lh artifacts/
 
       - name: Create GitHub Release
@@ -106,4 +107,5 @@ jobs:
           generate_release_notes: true
           files: |
             artifacts/gshare-${{ steps.meta.outputs.tag }}-linux-x86_64.tar.gz
+            artifacts/gshare@mcast.gnomext.com.shell-extension.zip
             artifacts/SHA256SUMS.txt

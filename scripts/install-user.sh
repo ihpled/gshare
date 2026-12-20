@@ -42,12 +42,13 @@ sed "s|@BINDIR@|${BIN_DIR}|g" "${REPO_ROOT}/data/gshared.service.in" > "${SYSTEM
 systemctl --user daemon-reload
 systemctl --user enable --now gshared.service
 
-echo "==> [5/6] Installing GNOME Shell 51 Quick Setting extension (symlink)..."
+echo "==> [5/6] Installing GNOME Shell Quick Setting extension (symlink)..."
 mkdir -p "${GS_EXT_DIR}"
-ln -sfn "${REPO_ROOT}/extensions/gnome-shell/gshare@org.gshare.App" "${GS_EXT_DIR}/gshare@org.gshare.App"
+rm -rf "${GS_EXT_DIR}/gshare@org.gshare.App" 2>/dev/null || true
+ln -sfn "${REPO_ROOT}/extensions/gnome-shell/gshare@mcast.gnomext.com" "${GS_EXT_DIR}/gshare@mcast.gnomext.com"
 if command -v gnome-extensions >/dev/null 2>&1; then
-    gnome-extensions enable gshare@org.gshare.App 2>/dev/null || \
-        echo "    (Nota: su Wayland una nuova estensione GNOME Shell richiede logout/login per apparire, poi 'gnome-extensions enable gshare@org.gshare.App')"
+    gnome-extensions enable gshare@mcast.gnomext.com 2>/dev/null || \
+        echo "    (Nota: su Wayland una nuova estensione GNOME Shell richiede logout/login per apparire, poi 'gnome-extensions enable gshare@mcast.gnomext.com')"
 fi
 
 echo "==> [6/6] Installing Nautilus Python extension (symlink) and reloading Nautilus..."
@@ -60,4 +61,4 @@ echo "Installazione completata!"
 echo "  - Demone attivo:     systemctl --user status gshared.service"
 echo "  - App GNOME:         cerca 'GShare' nelle Applicazioni (o lancia 'gshare')"
 echo "  - Nautilus:          tasto destro su uno o più file -> 'Invia con Quick Share'"
-echo "  - Quick Setting:     dopo logout/login abilita 'gshare@org.gshare.App' (se non già attiva)"
+echo "  - Quick Setting:     dopo logout/login abilita 'gshare@mcast.gnomext.com' (se non già attiva)"

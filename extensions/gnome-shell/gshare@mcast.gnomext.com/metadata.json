@@ -1,0 +1,18 @@
+{
+  "uuid": "gshare@mcast.gnomext.com",
+  "name": "GShare Quick Share",
+  "description": "Quick Settings integration for GShare — a native, 100% mouse-safe Quick Share app for GNOME written in Rust (GTK4/Libadwaita) for fast bidirectional file, link, and text transfers with Android.\n\nControl receiving visibility (Off, Visible 10 min, Always visible) directly from GNOME Quick Settings and see an active indicator in the top bar.\n\nRequires the GShare companion app and user daemon (gshared): https://github.com/ihpled/gshare",
+  "url": "https://github.com/ihpled/gshare",
+  "donations": {
+    "paypal": "MCastaldo"
+  },
+  "shell-version": [
+    "45",
+    "46",
+    "47",
+    "48",
+    "49",
+    "50",
+    "51"
+  ]
+}

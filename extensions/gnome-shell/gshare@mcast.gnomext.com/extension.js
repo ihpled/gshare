@@ -1,6 +1,9 @@
-/* GShare Quick Setting Extension for GNOME Shell 48-51.
+/* GShare Quick Share — GNOME Quick Settings companion extension.
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ *
  * Talks exclusively to the user daemon `org.gshare.Daemon` over Session D-Bus;
  * zero Bluetooth or networking logic runs inside gnome-shell.
+ * Companion application: https://github.com/ihpled/gshare
  */
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
@@ -14,6 +17,7 @@ import {QuickMenuToggle, SystemIndicator} from 'resource:///org/gnome/shell/ui/q
 
 const DBUS_NAME = 'org.gshare.Daemon';
 const DBUS_PATH = '/org/gshare/Daemon';
+const REPO_URL = 'https://github.com/ihpled/gshare';
 
 const GSHARE_IFACE_XML = `
 <node>
@@ -47,7 +51,9 @@ const TRANSLATIONS = {
         always_sub: 'Always',
         lan_only_sub: 'LAN only',
         service_stopped: 'Service stopped',
+        not_installed: 'App not installed',
         open_app: 'Open GShare',
+        install_app: 'Get GShare (GitHub)…',
         header_sub: 'GShare (mouse-safe)',
     },
     it: {
@@ -59,7 +65,9 @@ const TRANSLATIONS = {
         always_sub: 'Sempre',
         lan_only_sub: 'Solo LAN',
         service_stopped: 'Servizio fermo',
+        not_installed: 'App non installata',
         open_app: 'Apri GShare',
+        install_app: 'Scarica GShare (GitHub)…',
         header_sub: 'GShare (mouse-safe)',
     },
     de: {
@@ -71,7 +79,9 @@ const TRANSLATIONS = {
         always_sub: 'Immer',
         lan_only_sub: 'Nur LAN',
         service_stopped: 'Dienst gestoppt',
+        not_installed: 'App nicht installiert',
         open_app: 'GShare öffnen',
+        install_app: 'GShare herunterladen (GitHub)…',
         header_sub: 'GShare (maussicher)',
     },
     fr: {
@@ -83,7 +93,9 @@ const TRANSLATIONS = {
         always_sub: 'Toujours',
         lan_only_sub: 'LAN uniquement',
         service_stopped: 'Service arrêté',
+        not_installed: 'Application non installée',
         open_app: 'Ouvrir GShare',
+        install_app: 'Télécharger GShare (GitHub)…',
         header_sub: 'GShare (sans gêner la souris)',
     },
     es: {
@@ -95,7 +107,9 @@ const TRANSLATIONS = {
         always_sub: 'Siempre',
         lan_only_sub: 'Solo LAN',
         service_stopped: 'Servicio detenido',
+        not_installed: 'App no instalada',
         open_app: 'Abrir GShare',
+        install_app: 'Obtener GShare (GitHub)…',
         header_sub: 'GShare (seguro para ratones)',
     },
 };
@@ -113,34 +127,46 @@ function _detectStrings() {
     return TRANSLATIONS.en;
 }
 
-const STR = _detectStrings();
-
-const VISIBILITY_OPTIONS = [
-    {id: 'off', label: STR.off, subtitle: STR.off_sub},
-    {id: 'everyone_10m', label: STR.v10m, subtitle: STR.v10m_sub},
-    {id: 'everyone', label: STR.always, subtitle: STR.always_sub},
-];
+function _isGShareInstalled() {
+    if (Shell.AppSystem.get_default().lookup_app('org.gshare.App.desktop'))
+        return true;
+    if (GLib.find_program_in_path('gshare'))
+        return true;
+    const localBin = GLib.build_filenamev([GLib.get_home_dir(), '.local', 'bin', 'gshare']);
+    return GLib.file_test(localBin, GLib.FileTest.IS_EXECUTABLE);
+}
 
 const GShareQuickToggle = GObject.registerClass(
 class GShareQuickToggle extends QuickMenuToggle {
     _init(gicon, onStateChanged) {
+        const str = _detectStrings();
+
         super._init({
             title: 'Quick Share',
-            subtitle: STR.service_stopped,
+            subtitle: str.service_stopped,
             gicon,
             toggleMode: true,
         });
 
+        this._str = str;
+        this._options = [
+            {id: 'off', label: str.off, subtitle: str.off_sub},
+            {id: 'everyone_10m', label: str.v10m, subtitle: str.v10m_sub},
+            {id: 'everyone', label: str.always, subtitle: str.always_sub},
+        ];
+
         this._onStateChanged = onStateChanged;
+        this._destroyed = false;
+        this._cancellable = new Gio.Cancellable();
         this._daemonRunning = false;
         this._currentVisibility = 'off';
         this._proxy = null;
         this._statusSignalId = 0;
         this._modeItems = new Map();
 
-        this.menu.setHeader(gicon, 'Quick Share', STR.header_sub);
+        this.menu.setHeader(gicon, 'Quick Share', str.header_sub);
 
-        for (const opt of VISIBILITY_OPTIONS) {
+        for (const opt of this._options) {
             const item = new PopupMenu.PopupMenuItem(opt.label);
             item.connect('activate', () => this._setVisibility(opt.id));
             this.menu.addMenuItem(item);
@@ -149,13 +175,16 @@ class GShareQuickToggle extends QuickMenuToggle {
 
         this.menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
 
-        const openAppItem = new PopupMenu.PopupMenuItem(STR.open_app);
-        openAppItem.connect('activate', () => this._launchApp());
-        this.menu.addMenuItem(openAppItem);
+        this._openAppItem = new PopupMenu.PopupMenuItem(str.open_app);
+        this._openAppItem.connect('activate', () => this._launchAppOrWebsite());
+        this.menu.addMenuItem(this._openAppItem);
 
         this._clickedId = this.connect('clicked', () => {
             if (!this._daemonRunning) {
-                this._startDaemon();
+                if (_isGShareInstalled())
+                    this._startDaemon();
+                else
+                    this._openWebsite();
                 return;
             }
             const isActive = this._currentVisibility === 'everyone_10m' || this._currentVisibility === 'everyone';
@@ -175,6 +204,8 @@ class GShareQuickToggle extends QuickMenuToggle {
     }
 
     _onDaemonAppeared() {
+        if (this._destroyed)
+            return;
         this._daemonRunning = true;
         this._detachProxy();
         try {
@@ -183,13 +214,14 @@ class GShareQuickToggle extends QuickMenuToggle {
                 DBUS_NAME,
                 DBUS_PATH,
                 (proxy, err) => {
-                    if (err || !this._proxy)
+                    if (this._destroyed || err || !this._proxy || proxy !== this._proxy)
                         return;
                     this._statusSignalId = this._proxy.connectSignal('StatusChanged', () => {
                         this._refreshStatus();
                     });
                     this._refreshStatus();
-                }
+                },
+                this._cancellable
             );
         } catch (e) {
             console.error(`[GShare] D-Bus proxy error: ${e}`);
@@ -197,6 +229,8 @@ class GShareQuickToggle extends QuickMenuToggle {
     }
 
     _onDaemonVanished() {
+        if (this._destroyed)
+            return;
         this._daemonRunning = false;
         this._detachProxy();
         this._applyUi('off', false, false);
@@ -211,9 +245,11 @@ class GShareQuickToggle extends QuickMenuToggle {
     }
 
     _refreshStatus() {
-        if (!this._proxy)
+        if (this._destroyed || !this._proxy)
             return;
         this._proxy.GetStatusRemote((result, err) => {
+            if (this._destroyed)
+                return;
             if (err || !result) {
                 this._applyUi('off', false, false);
                 return;
@@ -224,11 +260,15 @@ class GShareQuickToggle extends QuickMenuToggle {
     }
 
     _setVisibility(mode) {
+        if (this._destroyed)
+            return;
         if (!this._proxy) {
             this._startDaemon();
             return;
         }
         this._proxy.SetVisibilityRemote(mode, (_res, err) => {
+            if (this._destroyed)
+                return;
             if (err)
                 console.error(`[GShare] SetVisibility(${mode}) failed: ${err}`);
             else
@@ -236,17 +276,23 @@ class GShareQuickToggle extends QuickMenuToggle {
         });
     }
 
-    _applyUi(visibility, bleActive, running) {
+    _applyUi(visibility, _bleActive, running) {
         this._currentVisibility = visibility;
+        const installed = running || _isGShareInstalled();
         const active = running && (visibility === 'everyone_10m' || visibility === 'everyone');
         this.checked = active;
 
         if (!running) {
-            this.subtitle = STR.service_stopped;
+            this.subtitle = installed ? this._str.service_stopped : this._str.not_installed;
         } else {
-            const found = VISIBILITY_OPTIONS.find(o => o.id === visibility);
-            this.subtitle = found ? found.subtitle : (visibility === 'lan_only' ? STR.lan_only_sub : visibility);
+            const found = this._options.find(o => o.id === visibility);
+            this.subtitle = found
+                ? found.subtitle
+                : (visibility === 'lan_only' ? this._str.lan_only_sub : visibility);
         }
+
+        if (this._openAppItem)
+            this._openAppItem.label.text = installed ? this._str.open_app : this._str.install_app;
 
         for (const [id, item] of this._modeItems.entries()) {
             const ornament = running && id === visibility
@@ -271,20 +317,40 @@ class GShareQuickToggle extends QuickMenuToggle {
         }
     }
 
-    _launchApp() {
+    _openWebsite() {
+        try {
+            Gio.AppInfo.launch_default_for_uri(REPO_URL, null);
+        } catch (e) {
+            console.error(`[GShare] failed to open ${REPO_URL}: ${e}`);
+        }
+    }
+
+    _launchAppOrWebsite() {
         const app = Shell.AppSystem.get_default().lookup_app('org.gshare.App.desktop');
         if (app) {
             app.activate();
             return;
         }
-        try {
-            Gio.Subprocess.new(['gshare'], Gio.SubprocessFlags.NONE);
-        } catch (e) {
-            console.error(`[GShare] failed to launch gshare: ${e}`);
+        const localBin = GLib.build_filenamev([GLib.get_home_dir(), '.local', 'bin', 'gshare']);
+        const bin = GLib.find_program_in_path('gshare') ||
+            (GLib.file_test(localBin, GLib.FileTest.IS_EXECUTABLE) ? localBin : null);
+        if (bin) {
+            try {
+                Gio.Subprocess.new([bin], Gio.SubprocessFlags.NONE);
+                return;
+            } catch (e) {
+                console.error(`[GShare] failed to launch gshare: ${e}`);
+            }
         }
+        this._openWebsite();
     }
 
     destroy() {
+        this._destroyed = true;
+        if (this._cancellable) {
+            this._cancellable.cancel();
+            this._cancellable = null;
+        }
         if (this._watchId) {
             Gio.bus_unwatch_name(this._watchId);
             this._watchId = 0;
@@ -294,6 +360,9 @@ class GShareQuickToggle extends QuickMenuToggle {
             this._clickedId = 0;
         }
         this._detachProxy();
+        this._modeItems.clear();
+        this._openAppItem = null;
+        this._onStateChanged = null;
         super.destroy();
     }
 });
@@ -315,6 +384,9 @@ class GShareIndicator extends SystemIndicator {
 
     destroy() {
         this.quickSettingsItems.forEach(item => item.destroy());
+        this.quickSettingsItems = [];
+        this._indicator = null;
+        this._toggle = null;
         super.destroy();
     }
 });
