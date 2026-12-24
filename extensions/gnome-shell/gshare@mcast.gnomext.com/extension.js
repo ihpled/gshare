@@ -360,8 +360,13 @@ class GShareQuickToggle extends QuickMenuToggle {
             this._clickedId = 0;
         }
         this._detachProxy();
+        for (const item of this._modeItems.values())
+            item.destroy();
         this._modeItems.clear();
-        this._openAppItem = null;
+        if (this._openAppItem) {
+            this._openAppItem.destroy();
+            this._openAppItem = null;
+        }
         this._onStateChanged = null;
         super.destroy();
     }
